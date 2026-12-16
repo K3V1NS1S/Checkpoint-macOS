@@ -17,7 +17,10 @@ Checkpoint/                              ← radice della repository
 ├── .github/workflows/build.yml          ← build automatica (macos-latest)
 ├── project.yml                          ← configurazione XcodeGen → Checkpoint.xcodeproj
 ├── Package.swift                        ← alternativa locale (SwiftPM)
-├── scripts/build_app.sh                 ← alternativa locale: crea build/Checkpoint.app
+├── scripts/
+│   ├── check_repo.sh                    ← verifica file (nascosti inclusi) e coerenza della configurazione
+│   ├── publish_to_github.sh             ← git init + commit + push, file nascosti inclusi
+│   └── build_app.sh                     ← alternativa locale: crea build/Checkpoint.app
 ├── README.md
 ├── .gitignore
 └── Sources/Checkpoint/
@@ -63,16 +66,35 @@ I dati dell'utente restano in `~/Library/Application Support/Checkpoint/` (`conf
 
 ## 2. Mettere il progetto su GitHub
 
+**La radice della repository è la cartella `Checkpoint/` estratta dallo zip**: `.github/`, `project.yml` e `Sources/` devono stare direttamente nella radice, non dentro un'ulteriore sottocartella. Se `.github/workflows/build.yml` finisce in un'altra posizione, GitHub non vede il workflow e la tab Actions resta vuota.
+
+### File nascosti (`.github/`, `.gitignore`)
+I nomi che iniziano con il punto sono nascosti dal Finder: per vederli premi **⌘ + Maiusc + .** (punto). Trascinarli nella pagina web di GitHub (*Add file → Upload files*) può farli saltare. Usa quindi uno di questi modi:
+
+**A) Script (consigliato).** Crea su github.com una repository **vuota**, poi da Terminale nella radice:
+
 ```bash
-cd Checkpoint                      # la cartella di questo repository
+cd Checkpoint
+bash scripts/publish_to_github.sh https://github.com/<tuo-utente>/<tuo-repo>.git
+```
+Lo script controlla che non manchi nulla (`scripts/check_repo.sh`), fa `git init`, `git add -A` (include i file nascosti), il commit e il push. Servono git con nome ed email configurati e l'accesso a GitHub per il push.
+
+**B) Comandi git a mano:**
+
+```bash
+cd Checkpoint
 git init -b main
-git add .
+git add -A
 git commit -m "Checkpoint 1.0"
 git remote add origin https://github.com/<tuo-utente>/<tuo-repo>.git
 git push -u origin main
 ```
 
-Il `push` avvia subito il workflow **Build Checkpoint**. Le Actions sono attive di default; se la tab **Actions** della repository chiede di abilitarle, premi il pulsante di conferma.
+**C) Solo il sito di GitHub.** Carica tutto tranne il workflow, poi aggiungi quello a parte: *Add file → Create new file*, nel campo del nome scrivi `.github/workflows/build.yml` (le barre creano le cartelle) e incolla il contenuto del file.
+
+Per controllare la cartella in qualsiasi momento: `bash scripts/check_repo.sh`. Il workflow esegue lo stesso controllo come primo passo.
+
+Il `push` avvia subito il workflow **Build Checkpoint**. Se la tab **Actions** chiede di abilitare i workflow, conferma. Per l'avvio manuale (**Run workflow**) il file del workflow deve essere sul ramo predefinito della repository.
 
 ---
 
