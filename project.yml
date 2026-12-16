@@ -1,0 +1,55 @@
+# XcodeGen — genera Checkpoint.xcodeproj (https://github.com/yonaskolb/XcodeGen)
+#   brew install xcodegen && xcodegen generate
+# Il workflow .github/workflows/build.yml lo fa automaticamente a ogni build.
+name: Checkpoint
+
+options:
+  bundleIdPrefix: it.checkpoint
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: it
+
+settings:
+  base:
+    # Linguaggio Swift 5: il codice usa MainActor.assumeIsolated e callback C, non pensati per la modalità Swift 6.
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+    GCC_TREAT_WARNINGS_AS_ERRORS: NO
+
+targets:
+  Checkpoint:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/Checkpoint
+        excludes:
+          - Resources/Info.plist              # collegato tramite INFOPLIST_FILE, non come risorsa
+          - Resources/Checkpoint.entitlements # collegato tramite CODE_SIGN_ENTITLEMENTS
+    settings:
+      base:
+        PRODUCT_NAME: Checkpoint
+        PRODUCT_BUNDLE_IDENTIFIER: it.checkpoint.app
+
+        # Info.plist scritto a mano (contiene LSUIElement = YES e le chiavi privacy)
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Sources/Checkpoint/Resources/Info.plist
+
+        # App Sandbox disattivato (com.apple.security.app-sandbox = false):
+        # necessario per AXUIElement, CGEventTap/CGEvent e la lettura di cartelle di progetto arbitrarie.
+        CODE_SIGN_ENTITLEMENTS: Sources/Checkpoint/Resources/Checkpoint.entitlements
+        ENABLE_APP_SANDBOX: NO
+
+        # Firma ad-hoc ("Sign to Run Locally"): nessun certificato Apple Developer richiesto.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGNING_REQUIRED: NO
+        # Hardened Runtime serve solo per la notarizzazione; con firma ad-hoc lo lasciamo spento.
+        ENABLE_HARDENED_RUNTIME: NO
+
+        COMBINE_HIDPI_IMAGES: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
